@@ -2,7 +2,15 @@
 
 ## Introduction
 
+This is instructions on what is needed to get a Multi-echo fMRI processing pipeline running on ABCD-HCP datasets.
+
+Includes steps for processing Multi-echo data and running it through the [ABCD-HCP BIDS fMRI Pipeline](https://abcd-hcp-pipeline.readthedocs.io/en/latest/).
+
+All of this is focused on running this pipeline on Washington University's High Performance Computing Center clusters, on which Benjamin Kay controls a node.
+
 ## Setup For Accessing Your CHPC Cluster Node
+
+The following steps are for getting started working with the CHPC, and accessing your node or partition if you have one set up.
 
 ### CHPC Account Setup
 
@@ -22,7 +30,7 @@ Important points here are:
 * It suggests you log into the main login cluster node via ssh -Y user@login3.chpc.wustl.edu. This will attempt to login to one of the 2(!) login cluster nodes that CHPC provides.
   - Some things might depend on which login node you end up getting, so look out for that!
   - If you want to login to one or the other specifically, replace login3 with login3-01 or login3-02
-* The login nodes are just for logging in, not for processing! 
+* ** The login nodes are just for logging in, not for processing! **
   - Use the login notes just to start a slurm job on a partition or your cluster. Info on doing this on the CHPC site under “Slurm Basics” topic.
   - Using the login node for processing can degrade system availability for all users, and that makes IT sad
 
@@ -30,17 +38,56 @@ Important points here are:
 
 ### Setup and Run Slurm Job
 
+From the login node, you can command a slurm job to run on your partition or cluster node.\
+
+Here's an example command we use to run, where you'd need to modify the 'account', 'partition', and '-w node' fields for your particular configuration:
+```
+srun \
+--job-name=interactive \
+--account=slurms_mckenzey \
+--partition=your_partition \
+--oversubscribe \
+--nodes=1 \
+--ntasks-per-node=1 \
+--cpus-per-task=1 \
+--mem=8GB \
+--time=48:00:00 \
+-w node-c##n## \
+--pty bash
+```
+The mem and time fields are important if you think you'd need more time or memory for your job. When running like this, we tried making the time unlimited, but that did not seem to work.
+
+An alternative we've tried was making a process that should not time out, that you'd need to manually kill when you're actually done with it. I have faced intermittent issues with this approach timing out, but there's nothing inherently wrong, so might've just been something else going on. This would involve running the following:
+```
+#SBATCH --job-name=interactive
+#SBATCH --account=benjamin_kay
+#SBATCH --partition=brier
+#SBATCH --oversubscribe
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=8GB
+#SBATCH --time=365-00:00:00
+#SBATCH -w node-c02n1
+pwd
+hostname
+date
+sleep infinity
+```
+
+Then after getting it going, can run the following to find the job id of the job and then kill it via scancel:
+`squeue -u username` to find jobs running under your id
+`scancel [jobid]` to kill the job
+
 ### Connect VS Code to your host node
 
 ## Initial Download of Code Files and test data
 
 ### Download Code Files
 
-### Download Singularity Image
-
 ### Download Sample Test Data
 
-## Setup and Install Required Libraries and Modules
+## Setup and Install Required Libraries, Modules, and Images
 
 ### Create python virtual environment
 
@@ -48,12 +95,23 @@ Important points here are:
 
 ### TEDANA
 
+You can install TEDANA via package manager:
+`pip install tedana`
+
+You can also check to see if tedana is installed via `tedana -v` ** NOTE ** this step still opens MATLAB to run, so consequently takes a pretty darn long time to complete.
+
 ### Singularity Image
 
 The FreeSurfer related steps of this pipeline are accomplished inside of a apptainer singularity image hosted on Docker and provided by DCAN-UMN.\
 The path to the docker image is [https://hub.docker.com/r/dcanumn/abcd-hcp-pipeline](https://hub.docker.com/r/dcanumn/abcd-hcp-pipeline)
 
 ** IMPORTANT ** As of this writing, there is a missing python library in the current version of this image. You can add custom steps when downloading/building the apptainer to correct this, in which case ** you'll skip the download step and go instead to the [download custom modified image](#download-custom-modified-image) section below **
+
+#### Ensure singularity is installed on your machine
+
+`pip install singularity'
+`module load singularity` to ensure you have it loaded.
+`singularity version` to check the version
 
 #### Downloading the docker image
 
@@ -109,18 +167,23 @@ The main files involved in this pipeline are:
 ### Pipeline Steps
 
 The main steps in order are:
-1)	dcm2bids to convert from DICOM files to BIDS format
-2)	In new bids folder structure, copy over the run-01 data with its duplicate run-02 data
-3)	Run NORDIC via Run_ME_Processing.py with option argument '1'
+1) `module load` libraries you will need
+  - `module load fsl
+  - `module load matlab
+2) export required environment variables for input data and FSLOUTPUTTYPE
+  - `export FSLOUTPUTTYPE=NIFTY_GZ` run this, otherwise tedana step will error.
+3)	dcm2bids to convert from DICOM files to BIDS format
+4)	In new bids folder structure, copy over the run-01 data with its duplicate run-02 data
+5)	Run NORDIC via Run_ME_Processing.py with option argument '1'
     - Denoise echos
-5)	Run TEDANA via Run_ME_Processing.py with option argument '2'
+6)	Run TEDANA via Run_ME_Processing.py with option argument '2'
     - Combine echos into 1
-6)	Run PreFreeSurfer, Freesufer, and FMRIVolume steps
-7)  Clean and link fmaps
-8)  Run FMRIVolume step again
-9)  Copy true motion files back to MNINonLinear folder via Run_ME_Processing.py with option argument '4'
-10) Run FMRISurface thru ExecutiveSummary Steps via proc_launcher
-11) Run Session_Summary
+7)	Run PreFreeSurfer, Freesufer, and FMRIVolume steps
+8)  Clean and link fmaps
+9)  Run FMRIVolume step again
+10)  Copy true motion files back to MNINonLinear folder via Run_ME_Processing.py with option argument '4'
+11) Run FMRISurface thru ExecutiveSummary Steps via proc_launcher
+12) Run Session_Summary
 
 ### Running the pipeline
 
