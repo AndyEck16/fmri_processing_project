@@ -30,7 +30,7 @@ Important points here are:
 * It suggests you log into the main login cluster node via ssh -Y user@login3.chpc.wustl.edu. This will attempt to login to one of the 2(!) login cluster nodes that CHPC provides.
   - Some things might depend on which login node you end up getting, so look out for that!
   - If you want to login to one or the other specifically, replace login3 with login3-01 or login3-02
-* ** The login nodes are just for logging in, not for processing! **
+* **The login nodes are just for logging in, not for processing!**
   - Use the login notes just to start a slurm job on a partition or your cluster. Info on doing this on the CHPC site under “Slurm Basics” topic.
   - Using the login node for processing can degrade system availability for all users, and that makes IT sad
 
@@ -109,15 +109,18 @@ The path to the docker image is [https://hub.docker.com/r/dcanumn/abcd-hcp-pipel
 
 #### Ensure singularity is installed on your machine
 
-`pip install singularity'
-`module load singularity` to ensure you have it loaded.
-`singularity version` to check the version
+`pip install singularity`  to install \
+`module load singularity` to ensure you have it loaded. \
+`singularity version` to check the version \
 
 #### Downloading the docker image
 
-Navigate to the directory where you'd like to copy the singularity image to. Then call the following command, where the very last bit after the last colon is the tag of the version of the image you want:
-`singularity pull name-you-want-image-to-have.sif docker://dcanumn/abcd-hcp-pipeline:0.2.x-test
-This will pull the image with the tag 0.2.x-test from the Docker page, which is the latest image available at time of writing. ** Note: This image is missing the "packaging" library from python, which will cause an error in the Summary stage unless you install it manually by following the steps in the next section **
+Navigate to the directory where you'd like to copy the singularity image to. Then call the following command, where the very last bit after the last colon is the tag of the version of the image you want:\
+
+`singularity pull name-you-want-image-to-have.sif docker://dcanumn/abcd-hcp-pipeline:0.2.x-test` \
+
+This will pull the image with the tag 0.2.x-test from the Docker page, which is the latest image available at time of writing.\
+**Note: This image is missing the "packaging" library from python, which will cause an error in the Summary stage unless you install it manually by following the steps in the next section**
 
 #### Download Custom Modified Image
 
@@ -142,6 +145,14 @@ Then run the following command to download the base docker and have it modify it
 ## Modify Code Files for your specific cluster and test data
 
 ### Modify path-dependent lines in code files
+
+Many lines of code in this pipeline are dependent on the absolute path where your code files live.\
+You will need to update them to point to where the code and data files live on your machine.
+The following files and lines need to be modified:
+* ME_ABCD_pipeline_testing.sh
+* proc_launcher.py
+* jobscript_norf.sh
+* jobscript.sh
 
 ## Overview of Pipeline
 The starting point of the pipeline is the file ME_ABCD_pipeline_testing.sh. For our testing we’ve been calling individual lines from this file, but should be able to be called as a command with 6 command arguments.
